@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>REGEX — Pattern workbench</title>
+    <meta
+      name="description"
+      content="A precise, local regular expression workbench: live matching, capture groups, replacement preview, flag controls and a caveated pattern library. No accounts, no tracking."
+    />
+    <meta name="theme-color" content="#0a0c0e" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="canonical" href="https://regex.naerdev.ch/" />
+    <script>
+      try {
+        var storedTheme = localStorage.getItem('regex.naerdev.theme.v1');
+        document.documentElement.dataset.theme =
+          storedTheme === 'light' || storedTheme === 'dark'
+            ? storedTheme
+            : matchMedia('(prefers-color-scheme: light)').matches
+              ? 'light'
+              : 'dark';
+      } catch (error) {
+        /* theme defaults to dark */
+      }
+    </script>
+  </head>
+  <body>
+    <div class="app">
+      <header class="topbar">
+        <a class="brand" href="/" aria-label="REGEX home">
+          <span class="brand-glyph" aria-hidden="true">/</span>
+          <span class="brand-name">REGEX</span>
+          <span class="brand-tag">pattern workbench</span>
+        </a>
+        <div class="topbar-right">
+          <span class="engine-pill" title="Matching uses your browser's JS RegExp inside a Web Worker">
+            <span class="pulse" aria-hidden="true"></span>
+            <span class="engine-text">JS RegExp</span>
+          </span>
+          <button id="theme-toggle" class="btn btn-quiet" type="button" aria-pressed="false">
+            <span class="theme-icon" aria-hidden="true">◐</span>
+            <span id="theme-label">Light</span>
+          </button>
+        </div>
+      </header>
+
+      <section class="regexbar" aria-label="Regular expression">
+        <div class="pattern-field">
+          <span class="delim" aria-hidden="true">/</span>
+          <input
+            id="pattern"
+            class="pattern-input"
+            type="text"
+            spellcheck="false"
+            autocapitalize="off"
+            autocomplete="off"
+            autocorrect="off"
+            placeholder="(?&lt;year&gt;\d{4})-(?&lt;month&gt;\d{2})-(?&lt;day&gt;\d{2})"
+            aria-label="Regular expression pattern"
+          />
+          <span class="delim" aria-hidden="true">/</span>
+          <span id="flag-readout" class="flag-readout" aria-label="Active flags">g</span>
+        </div>
+        <div id="flags" class="flags" role="group" aria-label="Regular expression flags"></div>
+        <div class="regexbar-actions">
+          <button id="copy-regex" class="btn" type="button" title="Copy /pattern/flags">Copy</button>
+          <button id="save-pattern" class="btn" type="button" title="Save this pattern in this browser">Save</button>
+          <button id="export" class="btn" type="button" title="Download the draft and saved patterns as JSON">Export</button>
+        </div>
+      </section>
+
+      <div id="regex-error" class="notice" role="alert" hidden></div>
+
+      <main class="workspace">
+        <section class="pane pane-input" aria-labelledby="subject-heading">
+          <header class="pane-head">
+            <h1 id="subject-heading" class="pane-title"><span class="pane-index">01</span> Test string</h1>
+            <div class="pane-head-tools">
+              <span id="text-meta" class="meta"></span>
+              <button id="clear-text" class="btn btn-quiet btn-small" type="button">Clear</button>
+            </div>
+          </header>
+
+          <div id="editor" class="editor">
+            <div id="highlight" class="highlight" aria-hidden="true"></div>
+            <textarea
+              id="subject"
+              class="subject"
+              spellcheck="false"
+              autocapitalize="off"
+              autocomplete="off"
+              autocorrect="off"
+              aria-label="Test string"
+              placeholder="Paste text to test against the pattern…"
+            ></textarea>
+          </div>
+
+          <div class="replace">
+            <label class="switch">
+              <input id="replace-toggle" type="checkbox" />
+              <span class="switch-track" aria-hidden="true"><span class="switch-thumb"></span></span>
+              <span class="switch-label">Replace mode</span>
+            </label>
+            <div id="replace-controls" class="replace-body" hidden>
+              <input
+                id="replacement"
+                class="replacement-input"
+                type="text"
+                spellcheck="false"
+                autocomplete="off"
+                placeholder="Replacement — $1, $&lt;name&gt;, $&amp;"
+                aria-label="Replacement template"
+              />
+              <div class="replace-head">
+                <span id="replace-meta" class="meta">—</span>
+                <button id="copy-replace" class="btn btn-quiet btn-small" type="button">Copy result</button>
+              </div>
+              <pre id="replace-output" class="replace-output" tabindex="0"></pre>
+            </div>
+          </div>
+        </section>
+
+        <section class="pane pane-results" aria-labelledby="matches-heading">
+          <header class="pane-head">
+            <h2 id="matches-heading" class="pane-title"><span class="pane-index">02</span> Matches</h2>
+            <div class="pane-head-tools">
+              <span id="match-meta" class="meta" aria-live="polite">—</span>
+              <button id="copy-json" class="btn btn-quiet btn-small" type="button">Copy JSON</button>
+            </div>
+          </header>
+          <div id="match-list" class="match-list"></div>
+        </section>
+
+        <aside class="pane pane-tools" aria-label="Pattern tools">
+          <div class="tabs" role="tablist" aria-label="Pattern tools">
+            <button class="tab is-active" type="button" role="tab" aria-selected="true" data-tab="explain">Explain</button>
+            <button class="tab" type="button" role="tab" aria-selected="false" data-tab="library">Library</button>
+            <button class="tab" type="button" role="tab" aria-selected="false" data-tab="saved">Saved</button>
+            <button class="tab" type="button" role="tab" aria-selected="false" data-tab="reference">Reference</button>
+          </div>
+
+          <div class="tab-panels">
+            <section id="panel-explain" class="panel is-active" role="tabpanel">
+              <div id="explain-list" class="explain"></div>
+              <div class="limits">
+                <h3 class="limits-title">Engine &amp; limits</h3>
+                <p>
+                  Matching runs in a Web Worker with a <strong>600&nbsp;ms hard stop</strong> and keeps at
+                  most <strong>2,000 matches</strong>. A slow pattern is terminated, not proven safe.
+                  JavaScript&rsquo;s native RegExp cannot be interrupted while it backtracks, so no regex
+                  tool can promise an arbitrary pattern is harmless.
+                </p>
+                <p>
+                  Syntax is your browser&rsquo;s JavaScript RegExp (ES2024), including lookbehind and named
+                  groups. The sticky <code>y</code> flag starts at index 0 for each run.
+                </p>
+              </div>
+            </section>
+
+            <section id="panel-library" class="panel" role="tabpanel" hidden>
+              <label class="search">
+                <span class="visually-hidden">Filter patterns</span>
+                <input id="library-search" type="search" placeholder="Filter patterns…" autocomplete="off" />
+              </label>
+              <div id="library-list" class="library"></div>
+            </section>
+
+            <section id="panel-saved" class="panel" role="tabpanel" hidden>
+              <form id="save-form" class="save-form">
+                <label class="visually-hidden" for="save-name">Pattern name</label>
+                <input id="save-name" type="text" maxlength="60" placeholder="Name this pattern" autocomplete="off" />
+                <button class="btn" type="submit">Save</button>
+              </form>
+              <p class="hint">Stored in this browser only. Nothing is uploaded.</p>
+              <div id="saved-list" class="saved-list"></div>
+            </section>
+
+            <section id="panel-reference" class="panel" role="tabpanel" hidden>
+              <div id="reference-list" class="reference"></div>
+            </section>
+          </div>
+        </aside>
+      </main>
+
+      <footer class="footbar">
+        <p class="foot-note">
+          <span class="pulse" aria-hidden="true"></span>
+          Local only — your pattern and text never leave this browser.
+        </p>
+        <p class="foot-note foot-note-right">
+          <a href="https://github.com/NandoErniDev/regex" rel="noopener noreferrer" target="_blank">Source on GitHub</a>
+          <span aria-hidden="true">·</span>
+          <a href="https://naerdev.ch" rel="noopener noreferrer" target="_blank">naerdev.ch</a>
+        </p>
+      </footer>
+    </div>
+
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+    <noscript>
+      <div class="noscript">REGEX needs JavaScript to run labels in your browser&rsquo;s engine.</div>
+    </noscript>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
