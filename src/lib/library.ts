@@ -145,7 +145,7 @@ export const LIBRARY: LibraryPattern[] = [
     pattern: String.raw`\b(?<level>TRACE|DEBUG|INFO|WARN|ERROR|FATAL)\b`,
     flags: 'g',
     sample: 'INFO boot\nDEBUG cache warm\nWARN fallback\nERROR fetch failed\nFATAL abort',
-    note: 'Named lever group makes severity easy to post-process.',
+    note: 'The named level group makes severity easy to post-process.',
   },
   {
     id: 'slug',
